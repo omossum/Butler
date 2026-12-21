@@ -58,7 +58,7 @@ class MemoryPrefs @Inject constructor(@ApplicationContext context: Context) {
         const val DEFAULT_KEEP = 12
         const val DEFAULT_AT = 85
         val KEEP_RANGE = 2..200
-        val AT_RANGE = 50..95
+        val AT_RANGE = 10..95
         private const val KEY_COMPACT = "memory_compact"
         private const val KEY_COMPACT_KEEP = "memory_compact_keep"
         private const val KEY_COMPACT_AT = "memory_compact_at"
