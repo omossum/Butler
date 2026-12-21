@@ -4,6 +4,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
@@ -26,11 +27,21 @@ object LorebookJson {
             json.parseToJsonElement(text.removePrefix("\uFEFF"))
         } catch (e: SerializationException) {
             throw IllegalArgumentException("Invalid lorebook JSON.", e)
+        } catch (e: StackOverflowError) {
+            throw IllegalArgumentException("This lorebook is nested too deeply to read.", e)
+        } catch (e: OutOfMemoryError) {
+            throw IllegalArgumentException("This lorebook is too large to read on this device.", e)
         }
-        val imported = when (root) {
-            is JsonArray -> JanitorLorebookImporter.parse(root)
-            is JsonObject -> SillyTavernLorebookImporter.parse(root)
-            else -> throw IllegalArgumentException("Expected a SillyTavern lorebook object or a Janitor entry array.")
+        val imported = try {
+            when (root) {
+                is JsonArray -> JanitorLorebookImporter.parse(root)
+                is JsonObject -> SillyTavernLorebookImporter.parse(root)
+                else -> throw IllegalArgumentException("Expected a SillyTavern lorebook object or a Janitor entry array.")
+            }
+        } catch (e: IllegalArgumentException) {
+            throw e
+        } catch (e: RuntimeException) {
+            throw IllegalArgumentException("Couldn't read this lorebook's entries.", e)
         }
         return Lorebook(
             id = UUID.randomUUID().toString(),
@@ -101,11 +112,15 @@ internal fun JsonObject.bool(key: String) = (this[key] as? JsonPrimitive)?.boole
 
 internal fun JsonObject.int(key: String) = (this[key] as? JsonPrimitive)?.intOrNull
 
+/** Keywords as an array, or leniently as a comma/line separated string. A null counts as missing. */
 internal fun JsonObject.stringList(vararg keys: String): List<String>? {
-    val value = keys.firstNotNullOfOrNull { this[it] } ?: return null
+    val value = keys.firstNotNullOfOrNull { key -> this[key]?.takeUnless { it is JsonNull } } ?: return null
+    if (value is JsonPrimitive) {
+        return value.content.split(',', '\n', '\r').map { it.trim() }.filter { it.isNotEmpty() }
+    }
     require(value is JsonArray) { "Keywords must be arrays of strings." }
-    return value.map {
-        require(it is JsonPrimitive && it.isString) { "Keywords must be strings." }
-        it.content.trim()
+    return value.mapNotNull {
+        require(it is JsonPrimitive) { "Keywords must be strings." }
+        if (it is JsonNull) null else it.content.trim()
     }.filter { it.isNotEmpty() }
 }
