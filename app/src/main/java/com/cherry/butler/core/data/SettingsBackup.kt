@@ -14,7 +14,8 @@ import javax.inject.Singleton
 @Singleton
 class SettingsBackup @Inject constructor(@ApplicationContext private val context: Context) {
 
-    fun export(password: String = "", secrets: Boolean = true): String {
+    fun export(password: String = "", secrets: Boolean = true, lorebooks: List<String> = emptyList()): String {
+
         val root = JSONObject()
         for (name in FILES) {
             if (name == "butler_secrets" && !secrets) continue
@@ -34,7 +35,15 @@ class SettingsBackup @Inject constructor(@ApplicationContext private val context
             }
             root.put(name, file)
         }
+        root.put("lorebooks", JSONArray(lorebooks))
         return if (password.isEmpty()) root.toString(2) else BackupCrypto.lock(root.toString(), password)
+    }
+
+    /** The lorebooks in a backup, each as its own JSON. */
+    fun lorebooks(input: String, password: String = ""): List<String> {
+        val text = if (BackupCrypto.isLocked(input)) BackupCrypto.open(input, password) else input
+        val array = JSONObject(text).optJSONArray("lorebooks") ?: return emptyList()
+        return List(array.length()) { array.getString(it) }
     }
 
     /** Returns how many settings were restored. Throws IllegalArgumentException for a file that is not a backup. */

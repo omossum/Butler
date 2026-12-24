@@ -41,6 +41,12 @@ class MessageBookmarks @Inject constructor(@ApplicationContext context: Context)
         save(next)
     }
 
+    fun remove(chatId: Long, ids: Set<Long>) {
+        val next = _all.value.filterNot { it.chatId == chatId && it.messageId in ids }
+        _all.value = next
+        save(next)
+    }
+
     fun clearChat(chatId: Long) {
         val next = _all.value.filterNot { it.chatId == chatId }
         _all.value = next

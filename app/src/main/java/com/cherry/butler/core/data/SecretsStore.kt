@@ -36,6 +36,12 @@ class SecretsStore @Inject constructor(@ApplicationContext context: Context) {
         prefs.edit().putString("chat_$chatId", array.toString()).apply()
     }
 
+    fun clear(chatId: Long) {
+        val editor = prefs.edit()
+        listOf("chat_", "present_", "place_", "time_", "people_").forEach { editor.remove("$it$chatId") }
+        editor.apply()
+    }
+
     /** The notes sent with each reply request, or null when the chat has none. */
     fun instructionFor(chatId: Long): String? {
         val out = mutableListOf<String>()

@@ -44,6 +44,15 @@ abstract class SpeakerCore {
 
     val sentence: String get() = now?.let { parts.getOrNull(it.index) }.orEmpty()
 
+    var voice by mutableStateOf(0)
+        private set
+
+    /** Steps through the device's voices; 0 is its default. */
+    fun nextVoice() {
+        voice = (voice + 1) % 6
+        now?.let { if (!it.paused) play(it.index) }
+    }
+
     fun faster() {
         rate = if (rate >= 1.5f) 0.75f else rate + 0.25f
         now?.let { if (!it.paused) play(it.index) }

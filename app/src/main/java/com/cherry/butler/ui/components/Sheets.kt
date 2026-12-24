@@ -66,6 +66,7 @@ fun ButlerSheet(
         androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth()) { content() }
         return
     }
+    val glass = glassAvailable() && containerColor == Color.Unspecified
     val state = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = skipPartiallyExpanded)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val leaving = androidx.compose.runtime.remember { booleanArrayOf(false) }
@@ -81,10 +82,10 @@ fun ButlerSheet(
     androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = state,
-        modifier = modifier,
+        modifier = if (glass) Modifier.glassPane(com.cherry.butler.core.design.SheetShape, lift = null, clip = false).then(modifier) else modifier,
         sheetMaxWidth = sheetMaxWidth,
         shape = com.cherry.butler.core.design.SheetShape,
-        containerColor = if (containerColor != Color.Unspecified) containerColor else androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = if (glass) Color.Transparent else if (containerColor != Color.Unspecified) containerColor else androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer,
         scrimColor = SheetScrim,
         dragHandle = { SheetHandle() },
     ) {

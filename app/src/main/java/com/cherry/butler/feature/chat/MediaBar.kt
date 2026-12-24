@@ -47,7 +47,7 @@ fun MediaBar(modifier: Modifier = Modifier) {
             Icon(if (now.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, if (now.paused) "Play" else "Pause", tint = tint)
         }
         IconButton(onClick = { speaker.skip(1) }) { Icon(Icons.Rounded.SkipNext, "Next sentence", tint = tint) }
-        Text("${now.index + 1}/${now.total}", style = MaterialTheme.typography.labelMedium, color = tint)
+        TextButton(onClick = { speaker.nextVoice() }) { Text(if (speaker.voice == 0) "Voice" else "Voice ${speaker.voice}", color = tint) }
         TextButton(onClick = { speaker.faster() }) { Text("${speaker.rate}x", color = tint) }
         IconButton(onClick = { speaker.stop() }) { Icon(Icons.Rounded.Close, "Stop reading", tint = tint) }
     }

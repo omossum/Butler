@@ -1,5 +1,6 @@
 package com.cherry.butler.feature.settings
 
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.JsonObject
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.combine
@@ -41,6 +42,7 @@ class SettingsViewModel @Inject constructor(
     private val repository: SettingsRepository,
     private val memory: MemoryPrefs,
     private val themes: ThemePrefs,
+    private val lorebookStore: com.cherry.butler.core.lorebook.LorebookStore,
     private val bubbleSkins: com.cherry.butler.core.data.BubbleSkinPrefs,
     private val writerPrefs: com.cherry.butler.core.data.WriterPrefs,
     private val richTyping: com.cherry.butler.core.data.RichTypingPrefs,
@@ -345,6 +347,19 @@ class SettingsViewModel @Inject constructor(
     fun setThinkingLook(look: com.cherry.butler.core.design.ThinkingLook) = themes.setThinkingLook(look)
     val thoughtLook: StateFlow<com.cherry.butler.core.design.ThoughtLook> = themes.thoughtLook
     val bubbleSkin: StateFlow<com.cherry.butler.core.design.BubbleSkin> = bubbleSkins.skin
+    suspend fun exportLorebooks(): List<String> = lorebookStore.books().first()
+        .mapNotNull { lorebookStore.book(it.id) }
+        .map { com.cherry.butler.core.lorebook.LorebookJson.export(it) }
+
+    /** Adds the books whose names are not here yet. */
+    suspend fun importLorebooks(books: List<String>) {
+        val have = lorebookStore.books().first().map { it.name }.toMutableSet()
+        for (text in books) {
+            val book = com.cherry.butler.core.lorebook.LorebookJson.parse(text, "Lorebook")
+            if (have.add(book.name)) lorebookStore.save(book, true, null)
+        }
+    }
+
     fun setBubbleSkin(skin: com.cherry.butler.core.design.BubbleSkin) = bubbleSkins.set(skin)
     fun setThoughtLook(look: com.cherry.butler.core.design.ThoughtLook) = themes.setThoughtLook(look)
 

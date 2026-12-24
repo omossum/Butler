@@ -1120,7 +1120,10 @@ private fun Transcript(
     JumpToBottomButton(
         visible = away && com.cherry.butler.core.data.UiPrefs.jump,
         onClick = { jump.launch { listState.scrollToItem(0) } },
-        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 12.dp + under.calculateBottomPadding()),
+        modifier = Modifier.align(Alignment.BottomEnd).padding(
+            end = 16.dp,
+            bottom = 12.dp + under.calculateBottomPadding() + if (com.cherry.butler.core.platform.SpeakerCore.active?.now != null) 120.dp else 0.dp,
+        ),
     )
     }
 }

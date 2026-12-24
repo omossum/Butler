@@ -22,7 +22,13 @@ class Speaker @Inject constructor(@ApplicationContext private val context: Conte
     override fun say(text: String, done: () -> Unit) {
         finished = done
         val utterance = (++id).toString()
-        val go = { tts?.setSpeechRate(rate); tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utterance); Unit }
+        val go = { tts?.setSpeechRate(rate)
+            val voices = tts?.voices.orEmpty()
+                .filter { it.locale.language == java.util.Locale.getDefault().language && !it.isNetworkConnectionRequired }
+                .sortedBy { it.name }
+            val picked = if (voice == 0) tts?.defaultVoice else voices.getOrNull((voice - 1) % voices.size.coerceAtLeast(1))
+            picked?.let { tts?.voice = it }
+            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utterance); Unit }
         if (ready) return go()
         waiting = go
         if (tts != null) return

@@ -1,5 +1,7 @@
 package com.cherry.butler.feature.settings
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import com.cherry.butler.core.generation.ReplyStats
 import com.cherry.butler.core.data.StatsStore
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -19,10 +21,11 @@ import com.cherry.butler.core.data.UiPrefs
 
 /** Saves settings, bookmarks and secrets to a file, and reads them back. */
 @Composable
-internal fun BackupSection() = SettingsSection(title = "Backup") { BackupRows() }
+internal fun BackupSection(viewModel: SettingsViewModel) = SettingsSection(title = "Backup") { BackupRows(viewModel) }
 
 @Composable
-private fun BackupRows() {
+private fun BackupRows(viewModel: SettingsViewModel) {
+    val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val backup = remember(context) { SettingsBackup(context.applicationContext) }
     var note by remember { mutableStateOf<String?>(null) }
@@ -32,16 +35,23 @@ private fun BackupRows() {
     OutlinedTextField(password, { password = it }, label = { Text("Backup password (optional)") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
     LinkRow(title = "Secrets in backup", subtitle = if (secrets) "Included" else "Left out", onClick = { secrets = !secrets })
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) note = runCatching {
-            context.contentResolver.openOutputStream(uri)!!.use { it.write(backup.export(password, secrets).toByteArray()) }
-            "Saved. Keep this file private."
-        }.getOrElse { "Couldn't save the backup." }
+        if (uri != null) scope.launch {
+            note = runCatching {
+                val text = backup.export(password, secrets, viewModel.exportLorebooks())
+                context.contentResolver.openOutputStream(uri)!!.use { it.write(text.toByteArray()) }
+                "Saved. Keep this file private."
+            }.getOrElse { "Couldn't save the backup." }
+        }
     }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) note = runCatching {
-            val text = context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
-            "Restored ${backup.import(text, password)} settings. Restart Butler to apply them."
-        }.getOrElse { "Couldn't read that backup. Check the password." }
+        if (uri != null) scope.launch {
+            note = runCatching {
+                val text = context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
+                val count = backup.import(text, password)
+                viewModel.importLorebooks(backup.lorebooks(text, password))
+                "Restored $count settings. Restart Butler to apply them."
+            }.getOrElse { "Couldn't read that backup. Check the password." }
+        }
     }
     LinkRow(title = "Export backup", subtitle = note, onClick = { save.launch("butler-backup.json") })
     LinkRow(title = "Import backup", subtitle = null, onClick = { open.launch(arrayOf("*/*")) })

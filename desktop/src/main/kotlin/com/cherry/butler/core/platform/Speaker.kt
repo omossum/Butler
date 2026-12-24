@@ -14,7 +14,7 @@ class Speaker @Inject constructor(@ApplicationContext context: Context) : Speake
 
     override fun say(text: String, done: () -> Unit) {
         val script = "[Console]::InputEncoding=[Text.Encoding]::UTF8; Add-Type -AssemblyName System.Speech; " +
-            "\$s=New-Object System.Speech.Synthesis.SpeechSynthesizer; \$s.Rate=${((rate - 1f) * 8).toInt()}; \$s.Speak([Console]::In.ReadToEnd())"
+            "\$s=New-Object System.Speech.Synthesis.SpeechSynthesizer; \$s.Rate=${((rate - 1f) * 8).toInt()}; \$v=@(\$s.GetInstalledVoices()); if ($voice -gt 0 -and \$v.Count) { \$s.SelectVoice(\$v[($voice - 1) % \$v.Count].VoiceInfo.Name) }; \$s.Speak([Console]::In.ReadToEnd())"
         val started = runCatching {
             ProcessBuilder("powershell", "-NoProfile", "-NonInteractive", "-Command", script).start()
         }.getOrNull() ?: return stop()

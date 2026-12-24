@@ -327,7 +327,7 @@ private fun SettingsBody(
             SettingsPage.Thinking -> ThinkingSection(viewModel)
             SettingsPage.RichTyping -> RichTypingSection(viewModel)
             SettingsPage.Specials -> { SpecialsSection(viewModel); RichTypingSection(viewModel) }
-            SettingsPage.App -> { AppSection(onOpenNotifications, onOpenBlocked, onOpenDiagnostics); UpdatesSection(viewModel); BackupSection() }
+            SettingsPage.App -> { AppSection(onOpenNotifications, onOpenBlocked, onOpenDiagnostics); UpdatesSection(viewModel); BackupSection(viewModel) }
             SettingsPage.Updates -> UpdatesSection(viewModel)
             SettingsPage.Debug -> DebugSection()
             SettingsPage.Account -> AccountSection(viewModel)

@@ -21,6 +21,12 @@ class StatsStore @Inject constructor(@ApplicationContext context: Context) {
         prefs.edit().putString(id.toString(), line).apply()
     }
 
+    fun remove(ids: List<Long>) {
+        val editor = prefs.edit()
+        ids.forEach { ReplyStats.lines.remove(it); editor.remove(it.toString()) }
+        editor.apply()
+    }
+
     fun setOn(on: Boolean) {
         ReplyStats.on = on
         prefs.edit().putBoolean("on", on).apply()

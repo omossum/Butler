@@ -38,6 +38,7 @@ import javax.inject.Singleton
 class ChatRepository @Inject constructor(
     private val remote: ChatRemoteSource,
     private val db: ButlerDatabase,
+    private val cleanup: ChatCleanup,
 ) {
     private val chatDao = db.chatDao()
     private val messageDao = db.messageDao()
@@ -182,10 +183,12 @@ class ChatRepository @Inject constructor(
     /** Deletes the chat on Janitor, then from the phone. */
     suspend fun deleteChat(chatId: Long) {
         remote.deleteChat(chatId)
+        val ids = messageDao.observeTranscriptOnce(chatId).map { it.localId }
         db.withTransaction {
             messageDao.deleteForChats(listOf(chatId))
             chatDao.delete(chatId)
         }
+        cleanup.chat(chatId, ids)
     }
 
     fun observeChat(chatId: Long): Flow<ChatEntity?> = chatDao.observe(chatId)
@@ -315,6 +318,7 @@ class ChatRepository @Inject constructor(
             val last = transcript.getOrNull(start - 1)
             chatDao.setActivity(chatId, last?.createdAt, last?.text?.take(160), start)
         }
+        cleanup.messages(chatId, doomed.map { it.localId })
         return doomed.size
     }
 

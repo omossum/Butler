@@ -216,7 +216,7 @@ fun ChoiceRow(
 /** A row that opens another screen. */
 @Composable
 fun LinkRow(title: String, subtitle: String?, onClick: () -> Unit, icon: ImageVector? = null) {
-    Column {
+    Column(Modifier.settingsFocus(title)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -252,7 +252,7 @@ fun SwitchRow(
     /** A tag beside the title (BETA, Butler special). */
     tag: (@Composable () -> Unit)? = null,
 ) {
-    Column {
+    Column(Modifier.settingsFocus(title)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -320,7 +320,7 @@ fun SliderRow(
         animationSpec = com.cherry.butler.core.design.Motion.enter(com.cherry.butler.core.design.Motion.SHORT),
         label = "slider-chip",
     )
-    Column {
+    Column(Modifier.settingsFocus(title)) {
         Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
@@ -530,7 +530,7 @@ fun DropRow(
     var open by remember { mutableStateOf(false) }
     var width by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
-    Column {
+    Column(Modifier.settingsFocus(title)) {
         Box(modifier = Modifier.fillMaxWidth().onSizeChanged { width = it.width }) {
             Row(
                 modifier = Modifier
