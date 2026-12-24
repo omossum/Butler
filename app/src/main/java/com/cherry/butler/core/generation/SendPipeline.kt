@@ -73,6 +73,8 @@ class SendPipeline @Inject constructor(
     private val chatRepository: ChatRepository,
     private val profileRepository: ProfileRepository,
     private val transport: GenerationTransport,
+    private val secrets: com.cherry.butler.core.data.SecretsStore,
+    private val stats: com.cherry.butler.core.data.StatsStore,
     private val lorebooks: LorebookStore,
     private val memoryPrefs: MemoryPrefs,
     private val memory: MemoryService,
@@ -488,7 +490,10 @@ class SendPipeline @Inject constructor(
             )
         }
         val played = profileRepository.playedPersona(chat, sceneHistory)
-        val loreContext = lorebooks.instructionFor(chat, profile, played.persona, sceneHistory)
+        val loreContext = listOfNotNull(
+            lorebooks.instructionFor(chat, profile, played.persona, sceneHistory),
+            secrets.instructionFor(chat.id),
+        ).joinToString("\n\n").ifEmpty { null }
         val guidedHistory = GuidedRetry.apply(sceneHistory, job.guidance)
         val history = if (addon != null && jllm) PromptAddons.intoHistory(guidedHistory, addon) else guidedHistory
 
@@ -528,6 +533,9 @@ class SendPipeline @Inject constructor(
         // When the thought started and when the first word of the reply came: its duration.
         var thinkStart: Long? = null
         var thinkEnd: Long? = null
+        val askedAt = System.currentTimeMillis()
+        var firstAt: Long? = null
+        val keptLength = text.length
         fun thoughtMs(): Long? = thinkStart?.let { start -> thinkEnd?.let { it - start } }
 
         messageDao.updateStream(botLocalId, text.toString(), thinking.toString().ifEmpty { null }, MessageStreamState.STREAMING, System.currentTimeMillis())
@@ -564,6 +572,7 @@ class SendPipeline @Inject constructor(
                             val thoughtBefore = thinking.length
                             splitter.feed(event.text)
                             val now = System.currentTimeMillis()
+                            if (firstAt == null && text.length > replyBefore) firstAt = now
                             if (thinkStart == null && thinking.length > thoughtBefore) thinkStart = now
                             if (thinkStart != null && thinkEnd == null && text.length > replyBefore && text.substring(replyBefore).isNotBlank()) thinkEnd = now
                         }
@@ -597,6 +606,11 @@ class SendPipeline @Inject constructor(
         if (!done && text.isEmpty()) throw ApiError.Server(code = 502, upstreamStatus = null)
 
         flush(force = true)
+        stats.record(botLocalId, ReplyStats.summary(
+            text.substring(keptLength.coerceAtMost(text.length)),
+            firstAt?.let { it - askedAt },
+            System.currentTimeMillis() - askedAt,
+        ))
         // Tags off before Janitor sees the reply (if the user chose so), kept here for drawing.
         val (clean, markup) = addons.finish(text.toString())
         val thinkingMs = thinkStart?.let { (thinkEnd ?: System.currentTimeMillis()) - it } ?: existing.thinkingMs

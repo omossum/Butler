@@ -1,9 +1,16 @@
 package com.cherry.butler.core.generation
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import java.util.Locale
 
 /** Rough numbers about a reply, for a small line under it. Tokens are estimated at four characters each. */
 object ReplyStats {
+    var on: Boolean by androidx.compose.runtime.mutableStateOf(true)
+
+    /** Each reply's line, by local row id, for as long as the app runs. */
+    val lines = androidx.compose.runtime.mutableStateMapOf<Long, String>()
+
     fun estimateTokens(text: String): Int = if (text.isBlank()) 0 else (text.length + 3) / 4
 
     fun tokensPerSecond(tokens: Int, millis: Long): Double? =

@@ -79,6 +79,11 @@ class ChatViewModel @Inject constructor(
     private val profile: ProfileRepository,
     private val pipeline: SendPipeline,
     private val lorebooks: LorebookStore,
+    private val secretsStore: com.cherry.butler.core.data.SecretsStore,
+    private val speaker: com.cherry.butler.core.platform.Speaker,
+    private val dicePrefs: com.cherry.butler.core.data.DicePrefs,
+    private val db: com.cherry.butler.core.data.local.ButlerDatabase,
+    private val bookmarkStore: com.cherry.butler.core.data.MessageBookmarks,
     private val memory: MemoryService,
     private val memoryPrefs: MemoryPrefs,
     private val lastPlace: LastPlace,
@@ -624,9 +629,33 @@ class ChatViewModel @Inject constructor(
         suggestions.write(chatId, state.original, pendingIntro.value, state.ask)
     }
 
+    val bookmarks = bookmarkStore.all
+    fun bookmarkedIds() = bookmarkStore.forChat(chatId).map { it.messageId }.toSet()
+    fun toggleBookmark(id: Long, text: String) = bookmarkStore.toggle(chatId, id, text)
+    suspend fun searchAll(query: String) = db.messageDao().search(query)
+    fun setNote(mark: com.cherry.butler.core.data.MessageBookmarks.Bookmark, note: String) = bookmarkStore.setNote(mark.chatId, mark.messageId, note)
+    fun allBookmarks() = bookmarkStore.all.value
+    fun notes() = secretsStore.notes(chatId)
+    fun saveNotes(n: com.cherry.butler.core.data.SecretsStore.Notes) = secretsStore.setNotes(chatId, n)
+    fun secrets() = secretsStore.get(chatId)
+    fun saveSecrets(list: List<com.cherry.butler.core.data.SecretsStore.Secret>) = secretsStore.set(chatId, list)
+    fun readAloud(text: String) = speaker.speak(text)
+    fun stopReading() = speaker.stop()
+
     /** Persists the draft as a send and clears the composer. The network happens elsewhere. */
     fun send() {
-        val text = draft.value.trim()
+        // "/roll 2d6+1" anywhere in the line becomes its result.
+        val typed = draft.value.trim()
+        // Read here so the saved switch is loaded before the first roll.
+        val dice = dicePrefs.let { com.cherry.butler.core.data.DicePrefs.on }
+        val text = if (!dice) typed else Regex("/roll (\\d{0,2})d(\\d{1,4})([+-]\\d{1,4})?").replace(typed) { m ->
+            val count = m.groupValues[1].toIntOrNull()?.coerceIn(1, 20) ?: 1
+            val sides = m.groupValues[2].toInt().coerceAtLeast(2)
+            val add = m.groupValues[3].toIntOrNull() ?: 0
+            val rolls = List(count) { (1..sides).random() }
+            DiceRoll.pending = DiceRoll.Result(rolls.sum() + add, count + add, count * sides + add)
+            "[rolled ${count}d$sides${m.groupValues[3]}: ${rolls.sum() + add}]"
+        }
         if (text.isEmpty()) return
         // Butler's own commands: done here, never sent to the character.
         ChatCommands.parse(text)?.let { c ->

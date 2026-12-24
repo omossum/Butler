@@ -186,6 +186,39 @@ fun ChatScreen(
     val memoryThought by viewModel.memoryThought.collectAsStateWithLifecycle()
     var memoryOpen by remember { mutableStateOf(false) }
     var lorebooksOpen by remember { mutableStateOf(false) }
+    var secretsOpen by remember { mutableStateOf(false) }
+    var findOpen by remember { mutableStateOf(false) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { viewModel.stopReading() } }
+    if (findOpen) {
+        FindSheet(
+            messages = transcript,
+            bookmarks = viewModel.allBookmarks(),
+            searchAll = viewModel::searchAll,
+            onNote = viewModel::setNote,
+            onPick = { other, id -> ChatFind.target = id; if (other != null) onOpenChat(other) },
+            onDismiss = { findOpen = false },
+        )
+    }
+    val uiContext = androidx.compose.ui.platform.LocalContext.current
+    remember(uiContext) { com.cherry.butler.core.data.UiPrefs.load(uiContext) }
+    var recapSeen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var recap by remember { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.LaunchedEffect(transcript.isNotEmpty()) {
+        val last = transcript.lastOrNull() ?: return@LaunchedEffect
+        if (!recapSeen && com.cherry.butler.core.data.UiPrefs.recap && System.currentTimeMillis() - last.createdAt > 12 * 60 * 60 * 1000L) {
+            recap = viewModel.chat.value?.summary?.takeIf { it.isNotBlank() } ?: last.text.takeLast(600)
+        }
+        recapSeen = true
+    }
+    recap?.let { words ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { recap = null },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { recap = null }) { Text("Continue") } },
+            title = { Text("Previously on") },
+            text = { Text(words, maxLines = 12) },
+        )
+    }
+    if (secretsOpen) SecretsSheet(remember { viewModel.secrets() }, remember { viewModel.notes() }, viewModel::saveSecrets, viewModel::saveNotes) { secretsOpen = false }
     var memoryThoughtOpen by remember { mutableStateOf(false) }
     val summarizing = memoryRun != null && !memoryRun!!.done && memoryRun!!.error == null
     var exporting by remember { mutableStateOf(false) }
@@ -419,6 +452,23 @@ fun ChatScreen(
             preview = message.text.fillNames(user = personaName, char = name, pronouns = personaPronouns),
             canEdit = confirmed && !busy,
             canDelete = confirmed || activeJob == null,
+            onReadAloud = {
+                viewModel.readAloud(message.text.fillNames(user = personaName, char = name, pronouns = personaPronouns))
+                actionsFor = null
+            },
+            bookmarked = message.localId in viewModel.bookmarkedIds(),
+            onBookmark = {
+                viewModel.toggleBookmark(message.localId, message.text)
+                actionsFor = null
+            },
+            onFind = {
+                findOpen = true
+                actionsFor = null
+            },
+            onSecrets = {
+                secretsOpen = true
+                actionsFor = null
+            },
             onCopy = {
                 clipboard.setText(AnnotatedString(message.text.fillNames(user = personaName, char = name, pronouns = personaPronouns)))
                 actionsFor = null
@@ -659,6 +709,8 @@ fun ChatScreen(
                         onBackground = { if (panel != null) panel.show(ChatPanelTab.Look) else backgroundOpen = true },
                         richOn = richOn,
                         onRich = { viewModel.setRich(!richOn) },
+                        onSecrets = { secretsOpen = true },
+                        onFind = { findOpen = true },
                     )
                 }
                 // No progress bar: the caption says what is happening, the reply shows it.
@@ -1000,6 +1052,7 @@ private fun Transcript(
             val turn = turns[i]
             val isLast = i == turns.lastIndex
             item(key = turn.key, contentType = if (turn is Turn.Bot) "bot" else "user") {
+                androidx.compose.foundation.layout.Column {
                 when (turn) {
                     is Turn.Bot -> BotTurn(
                         turn = turn,
@@ -1033,6 +1086,10 @@ private fun Transcript(
                         showAskAgain = unanswered && isLast,
                     )
                 }
+                if (turn is Turn.Bot && com.cherry.butler.core.generation.ReplyStats.on) com.cherry.butler.core.generation.ReplyStats.lines[turn.shown.localId]?.let {
+                    Text(it, Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.labelSmall, color = ButlerTheme.colors.textLow)
+                }
+                }
             }
         }
         // The scene: the last item in a reversed list is the top of the log.
@@ -1045,8 +1102,23 @@ private fun Transcript(
         androidx.compose.runtime.derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 600 }
     }
     val jump = androidx.compose.runtime.rememberCoroutineScope()
+    androidx.compose.runtime.LaunchedEffect(ChatFind.target, turns) {
+        val id = ChatFind.target ?: return@LaunchedEffect
+        val i = turns.indexOfFirst { turn ->
+            when (turn) {
+                is Turn.User -> turn.message.localId == id
+                is Turn.Bot -> turn.variants.any { it.localId == id }
+            }
+        }
+        if (i >= 0) {
+            listState.scrollToItem(turns.lastIndex - i + if (compact != null) 1 else 0)
+            ChatFind.target = null
+        }
+    }
+    DiceRollOverlay(Modifier.align(Alignment.Center))
+    MediaBar(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 12.dp + under.calculateBottomPadding()))
     JumpToBottomButton(
-        visible = away,
+        visible = away && com.cherry.butler.core.data.UiPrefs.jump,
         onClick = { jump.launch { listState.scrollToItem(0) } },
         modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 12.dp + under.calculateBottomPadding()),
     )
@@ -1562,7 +1634,7 @@ private fun UserTurn(
     actions: TranscriptActions,
     showAskAgain: Boolean,
 ) {
-    val maxWidth = LocalConfiguration.current.screenWidthDp.dp * 0.78f
+    val maxWidth = LocalConfiguration.current.screenWidthDp.dp * (com.cherry.butler.core.data.UiPrefs.width / 100f)
     val haptics = LocalHapticFeedback.current
     val text = remember(message.text, personaName, personaPronouns, characterName) { message.text.fillNames(user = personaName, char = characterName, markUser = true, pronouns = personaPronouns) }
     val style = LocalChatStyle.current

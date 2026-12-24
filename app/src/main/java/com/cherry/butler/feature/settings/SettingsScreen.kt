@@ -309,6 +309,7 @@ private fun SettingsBody(
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp + com.cherry.butler.ui.components.bottomChrome())) {
         when (page) {
             SettingsPage.Main -> {
+                SettingsSearch(onOpenPage)
                 SettingsHome(onOpenPage, onOpenLorebooks)
                 AccountSection(viewModel)
             }
@@ -320,13 +321,13 @@ private fun SettingsBody(
             SettingsPage.Writers -> settings?.let { s -> WhoWritesWhat(s, viewModel) }
             SettingsPage.Prompts -> settings?.let { s -> PromptsPage(s, viewModel, onOpenPrompt) }
             SettingsPage.Generation -> settings?.let { s -> GenerationSections(s.generation, saving, viewModel, jllm = s.provider == Provider.Janitor) }
-            SettingsPage.Chat -> ChatSection(viewModel)
-            SettingsPage.Look -> LookSection(viewModel, onOpenCustomize, onOpenThinking = { onOpenPage(SettingsPage.Thinking) }, onOpenProfiles = { onOpenPage(SettingsPage.Profiles) })
+            SettingsPage.Chat -> { ChatSection(viewModel); ExtrasSection() }
+            SettingsPage.Look -> { LookSection(viewModel, onOpenCustomize, onOpenThinking = { onOpenPage(SettingsPage.Thinking) }, onOpenProfiles = { onOpenPage(SettingsPage.Profiles) }); ChatScreenSection() }
             SettingsPage.Profiles -> ProfilesSection(viewModel)
             SettingsPage.Thinking -> ThinkingSection(viewModel)
             SettingsPage.RichTyping -> RichTypingSection(viewModel)
             SettingsPage.Specials -> { SpecialsSection(viewModel); RichTypingSection(viewModel) }
-            SettingsPage.App -> { AppSection(onOpenNotifications, onOpenBlocked, onOpenDiagnostics); UpdatesSection(viewModel) }
+            SettingsPage.App -> { AppSection(onOpenNotifications, onOpenBlocked, onOpenDiagnostics); UpdatesSection(viewModel); BackupSection() }
             SettingsPage.Updates -> UpdatesSection(viewModel)
             SettingsPage.Debug -> DebugSection()
             SettingsPage.Account -> AccountSection(viewModel)
@@ -686,16 +687,16 @@ private fun UnsavedDialog(saving: Boolean, onSave: () -> Unit, onDiscard: () -> 
 /** The settings pages: the main list, and one page each, with its mark and a line on what's inside. */
 enum class SettingsPage(val title: String, val blurb: String, val icon: Int, val listed: Boolean = true) {
     Main("Settings", "", 0, listed = false),
+    Look("Look", "Theme, fonts, layout, background", com.cherry.butler.R.drawable.ic_set_look),
+    Chat("Chat", "Keyboard, Write for me, memory, pictures, thinking words",com.cherry.butler.R.drawable.ic_set_chat),
+    Specials("Butler specials", "Butter mode, highlights", com.cherry.butler.R.drawable.ic_set_specials),
     Model("Model", "Where replies come from, prompts, generation", com.cherry.butler.R.drawable.ic_set_model),
     Generation("Generation", "Length, sampling, replies", com.cherry.butler.R.drawable.ic_set_model, listed = false),
     Writers("Who writes what", "Write for me, summaries, pictures", com.cherry.butler.R.drawable.ic_set_model, listed = false),
     Prompts("Prompts", "The prompts each one follows", com.cherry.butler.R.drawable.ic_set_model, listed = false),
-    Chat("Chat", "Keyboard, Write for me, memory, pictures, thinking words",com.cherry.butler.R.drawable.ic_set_chat),
-    Look("Look", "Theme, fonts, layout, background", com.cherry.butler.R.drawable.ic_set_look),
     Thinking("Thinking line", "While a reply is thought out, and after", com.cherry.butler.R.drawable.ic_set_look, listed = false),
     Profiles("Look profiles", "Saved looks, to put on in a tap or share", com.cherry.butler.R.drawable.ic_set_look, listed = false),
     RichTyping("Rich typing", "Speech, action and bold as you type", com.cherry.butler.R.drawable.ic_set_rich, listed = false),
-    Specials("Butler specials", "Butter mode, highlights", com.cherry.butler.R.drawable.ic_set_specials),
     App("App", "Notifications, blocked, background, lock", com.cherry.butler.R.drawable.ic_set_app),
     Updates("Updates", "Optional check against GitHub", com.cherry.butler.R.drawable.ic_set_updates, listed = false),
     Debug("Debug", "Proxy for Burp or mitmproxy", com.cherry.butler.R.drawable.ic_set_debug),

@@ -195,6 +195,9 @@ interface ChatDao {
 
 @Dao
 interface MessageDao {
+    /** Messages kept on this device, from any chat, that contain [query]. */
+    @Query("SELECT * FROM messages WHERE instr(lower(text), lower(:query)) > 0 ORDER BY createdAt DESC LIMIT 100")
+    suspend fun search(query: String): List<MessageEntity>
 
     /**
      * The transcript, oldest first. Local (unconfirmed) rows sort by their device-clock

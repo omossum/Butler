@@ -14,9 +14,10 @@ import javax.inject.Singleton
 @Singleton
 class SettingsBackup @Inject constructor(@ApplicationContext private val context: Context) {
 
-    fun export(): String {
+    fun export(password: String = "", secrets: Boolean = true): String {
         val root = JSONObject()
         for (name in FILES) {
+            if (name == "butler_secrets" && !secrets) continue
             val file = JSONObject()
             for ((key, value) in context.getSharedPreferences(name, Context.MODE_PRIVATE).all) {
                 val entry = JSONObject()
@@ -33,11 +34,12 @@ class SettingsBackup @Inject constructor(@ApplicationContext private val context
             }
             root.put(name, file)
         }
-        return root.toString(2)
+        return if (password.isEmpty()) root.toString(2) else BackupCrypto.lock(root.toString(), password)
     }
 
     /** Returns how many settings were restored. Throws IllegalArgumentException for a file that is not a backup. */
-    fun import(text: String): Int {
+    fun import(input: String, password: String = ""): Int {
+        val text = if (BackupCrypto.isLocked(input)) BackupCrypto.open(input, password) else input
         require(text.length <= MAX_CHARS) { "This backup is too large." }
         val root = try {
             JSONObject(text)
@@ -74,6 +76,6 @@ class SettingsBackup @Inject constructor(@ApplicationContext private val context
 
     companion object {
         const val MAX_CHARS = 2_000_000
-        val FILES = listOf("butler_prefs", "butler_bookmarks", "butler_drafts", "butler_bubble_skin")
+        val FILES = listOf("butler_prefs", "butler_bookmarks", "butler_bubble_skin", "butler_secrets", "butler_stats", "butler_dice", "butler_ui")
     }
 }

@@ -60,6 +60,8 @@ fun ChatMenu(
     hasSummary: Boolean,
     onExport: () -> Unit = {},
     onDelete: () -> Unit = {},
+    onSecrets: () -> Unit = {},
+    onFind: () -> Unit = {},
     onBackground: () -> Unit = {},
     richOn: Boolean = false,
     onRich: () -> Unit = {},
@@ -90,6 +92,8 @@ fun ChatMenu(
                     onLorebooks()
                 },
             )
+            MenuItem(Icons.Outlined.Palette, "Search and bookmarks") { open = false; onFind() }
+            MenuItem(Icons.Outlined.Palette, "Secrets") { open = false; onSecrets() }
             MenuItem(Icons.Outlined.Palette, "Customize text") { open = false; onCustomize() }
             MenuItem(Icons.Outlined.Wallpaper, "Background") { open = false; onBackground() }
             DropdownMenuItem(

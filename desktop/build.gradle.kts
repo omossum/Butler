@@ -40,6 +40,8 @@ val androidOnly = listOf(
     "core/platform/Keyboard.kt",
     // A picture's soft copy, made from what each platform's image loader hands over.
     "core/platform/SoftPicture.kt",
+    // Text-to-speech; the desktop speaks through Windows.
+    "core/platform/Speaker.kt",
     // Loads through Coil 2's request options and View geometry; the desktop has its own.
     "ui/components/LoadingPicture.kt",
 )

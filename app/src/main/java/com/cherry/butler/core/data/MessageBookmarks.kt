@@ -13,7 +13,7 @@ import javax.inject.Singleton
 /** Starred messages, kept on the device. A message is identified by its chat and its local row id. */
 @Singleton
 class MessageBookmarks @Inject constructor(@ApplicationContext context: Context) {
-    data class Bookmark(val chatId: Long, val messageId: Long, val preview: String, val savedAt: Long)
+    data class Bookmark(val chatId: Long, val messageId: Long, val preview: String, val savedAt: Long, val note: String = "")
 
     private val prefs = context.getSharedPreferences("butler_bookmarks", Context.MODE_PRIVATE)
     private val _all = MutableStateFlow(load())
@@ -35,6 +35,12 @@ class MessageBookmarks @Inject constructor(@ApplicationContext context: Context)
         save(next)
     }
 
+    fun setNote(chatId: Long, messageId: Long, note: String) {
+        val next = _all.value.map { if (it.chatId == chatId && it.messageId == messageId) it.copy(note = note) else it }
+        _all.value = next
+        save(next)
+    }
+
     fun clearChat(chatId: Long) {
         val next = _all.value.filterNot { it.chatId == chatId }
         _all.value = next
@@ -45,7 +51,7 @@ class MessageBookmarks @Inject constructor(@ApplicationContext context: Context)
         val array = JSONArray(prefs.getString(KEY, "[]"))
         List(array.length()) { index ->
             val item = array.getJSONObject(index)
-            Bookmark(item.getLong("c"), item.getLong("m"), item.optString("p"), item.optLong("t"))
+            Bookmark(item.getLong("c"), item.getLong("m"), item.optString("p"), item.optLong("t"), item.optString("n"))
         }
     } catch (e: Exception) {
         emptyList()
@@ -54,7 +60,7 @@ class MessageBookmarks @Inject constructor(@ApplicationContext context: Context)
     private fun save(list: List<Bookmark>) {
         val array = JSONArray()
         for (item in list) {
-            array.put(JSONObject().put("c", item.chatId).put("m", item.messageId).put("p", item.preview).put("t", item.savedAt))
+            array.put(JSONObject().put("c", item.chatId).put("m", item.messageId).put("p", item.preview).put("t", item.savedAt).put("n", item.note))
         }
         prefs.edit().putString(KEY, array.toString()).apply()
     }

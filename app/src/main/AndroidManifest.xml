@@ -13,6 +13,12 @@
     <!-- Asks, once and only from Settings or a cut-off reply, to be left running. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:name=".ButlerApp"
         android:networkSecurityConfig="@xml/network_security_config"
