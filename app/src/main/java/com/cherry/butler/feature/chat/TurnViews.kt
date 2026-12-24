@@ -397,6 +397,7 @@ fun ThinkingLine(
         when (LocalThoughtLook.current) {
             ThoughtLook.Button -> { ThoughtButton(durationMs, onOpen, modifier); return }
             ThoughtLook.Box -> { ThoughtBox(onOpen, modifier); return }
+            ThoughtLook.HeartDither -> { HeartThoughtBox(onOpen, modifier); return }
             ThoughtLook.Stripe -> Unit
         }
     }
@@ -507,6 +508,7 @@ private fun ThinkingField(length: Int, look: ThinkingLook, modifier: Modifier, s
         ThinkingLook.Butler -> ThinkingButler(modifier, still = still)
         ThinkingLook.Dither -> DitherBands(length, modifier)
         ThinkingLook.Field -> DotField(length, modifier)
+        ThinkingLook.HeartDither -> HeartDither(length, modifier, still = still)
     }
 }
 

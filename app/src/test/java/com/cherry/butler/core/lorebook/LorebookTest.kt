@@ -38,7 +38,7 @@ class LorebookTest {
     }
 
     @Test fun `invalid import fails before a library changes`() {
-        for (text in listOf("not JSON", "[]", "{}", """{"entries":[]}""", """{"entries":[{"content":5}]}""", """{"entries":[{"content":"x","keys":"cat"}]}""")) {
+        for (text in listOf("not JSON", "[]", "{}", """{"entries":[]}""", """{"entries":[{"content":5}]}""", """{"entries":[{"content":"x","keys":5}]}""")) {
             assertFailsWith<IllegalArgumentException>(text) { LorebookJson.parse(text) }
         }
         assertFailsWith<IllegalArgumentException> { LorebookJson.parse(" ".repeat(LorebookJson.MAX_JSON_CHARS + 1)) }

@@ -41,6 +41,7 @@ class SettingsViewModel @Inject constructor(
     private val repository: SettingsRepository,
     private val memory: MemoryPrefs,
     private val themes: ThemePrefs,
+    private val bubbleSkins: com.cherry.butler.core.data.BubbleSkinPrefs,
     private val writerPrefs: com.cherry.butler.core.data.WriterPrefs,
     private val richTyping: com.cherry.butler.core.data.RichTypingPrefs,
     private val addons: com.cherry.butler.core.generation.PromptAddons,
@@ -343,6 +344,8 @@ class SettingsViewModel @Inject constructor(
     val thinkingLook: StateFlow<com.cherry.butler.core.design.ThinkingLook> = themes.thinkingLook
     fun setThinkingLook(look: com.cherry.butler.core.design.ThinkingLook) = themes.setThinkingLook(look)
     val thoughtLook: StateFlow<com.cherry.butler.core.design.ThoughtLook> = themes.thoughtLook
+    val bubbleSkin: StateFlow<com.cherry.butler.core.design.BubbleSkin> = bubbleSkins.skin
+    fun setBubbleSkin(skin: com.cherry.butler.core.design.BubbleSkin) = bubbleSkins.set(skin)
     fun setThoughtLook(look: com.cherry.butler.core.design.ThoughtLook) = themes.setThoughtLook(look)
 
     /**

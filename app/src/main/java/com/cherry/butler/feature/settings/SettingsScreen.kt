@@ -1328,6 +1328,14 @@ private fun LookSection(viewModel: SettingsViewModel, onOpenCustomize: () -> Uni
                 DropItem(title = style.label, subtitle = null, selected = style == chatStyle, onClick = { close(); viewModel.setChatStyle(style) })
             }
         }
+        if (chatStyle == ChatStyle.Bubbles) {
+            val skin by viewModel.bubbleSkin.collectAsStateWithLifecycle()
+            DropRow(title = "Bubble skin", value = skin.label, icon = Icons.Rounded.Forum) { close ->
+                com.cherry.butler.core.design.BubbleSkin.entries.forEach { option ->
+                    DropItem(title = option.label, subtitle = option.blurb, selected = option == skin, onClick = { close(); viewModel.setBubbleSkin(option) })
+                }
+            }
+        }
         val paged by viewModel.pagedHome.collectAsStateWithLifecycle()
         DropRow(title = "Home list", value = if (paged) "Pages" else "Endless scroll", icon = Icons.Rounded.ViewList) { close ->
             DropItem(title = "Endless scroll", subtitle = null, selected = !paged, onClick = { close(); viewModel.setPagedHome(false) })

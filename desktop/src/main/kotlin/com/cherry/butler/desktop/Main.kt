@@ -239,6 +239,7 @@ private fun ButlerWindow(graph: DesktopComponent, onGround: (Int) -> Unit) {
     val chatStyle by themePrefs.chatStyle.collectAsState()
     val thinkingLook by themePrefs.thinkingLook.collectAsState()
     val thoughtLook by themePrefs.thoughtLook.collectAsState()
+    val bubbleSkin by graph.bubbleSkinPrefs().skin.collectAsState()
     val look by textLook.look.collectAsState()
     val custom by themePrefs.custom.collectAsState()
     val depthPick by themePrefs.depth.collectAsState()
@@ -252,7 +253,7 @@ private fun ButlerWindow(graph: DesktopComponent, onGround: (Int) -> Unit) {
     val appFont = remember(appFontKey, addedFonts) { com.cherry.butler.core.design.fontFamilyOf(fontPrefs, appFontKey) }
     val locked by appLock.locked.collectAsState()
     @Suppress("UNUSED_VARIABLE") val light = theme.isLight(custom)
-    ButlerTheme(theme = theme, chatStyle = chatStyle, look = look, custom = custom, appFont = appFont, chatFont = chatFont, appTextScale = appTextScale, appLetterSpacing = fontSpacing[appFontKey] ?: 0, chatLetterSpacing = fontSpacing[chatFontKey] ?: 0, thinkingLook = thinkingLook, thoughtLook = thoughtLook, depth = depthPick.orDefaultFor(theme)) {
+    ButlerTheme(theme = theme, chatStyle = chatStyle, look = look, custom = custom, appFont = appFont, chatFont = chatFont, appTextScale = appTextScale, appLetterSpacing = fontSpacing[appFontKey] ?: 0, chatLetterSpacing = fontSpacing[chatFontKey] ?: 0, thinkingLook = thinkingLook, thoughtLook = thoughtLook, bubbleSkin = bubbleSkin, depth = depthPick.orDefaultFor(theme)) {
         val ground = MaterialTheme.colorScheme.background
         androidx.compose.runtime.LaunchedEffect(ground) { onGround(ground.toArgb()) }
         Box(Modifier.fillMaxSize()) {

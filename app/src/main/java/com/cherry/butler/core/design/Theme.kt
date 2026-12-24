@@ -105,6 +105,7 @@ fun ButlerTheme(
     chatLetterSpacing: Int = 0,
     thinkingLook: ThinkingLook = ThinkingLook.Butler,
     thoughtLook: ThoughtLook = ThoughtLook.Stripe,
+    bubbleSkin: BubbleSkin = BubbleSkin.Classic,
     depth: Depth = Depth.Flat,
     content: @Composable () -> Unit,
 ) {
@@ -136,6 +137,7 @@ fun ButlerTheme(
         LocalChatLetterSpacing provides chatLetterSpacing,
         LocalThinkingLook provides thinkingLook,
         LocalThoughtLook provides thoughtLook,
+        LocalBubbleSkin provides bubbleSkin,
         LocalDepth provides depth,
         // How light falls on this look's ground: shadow on slate, luminous edges on black, a cool rim on Daylight.
         LocalDepthLook provides androidx.compose.runtime.remember(colorScheme.background) { DepthLook.forGround(colorScheme.background) },

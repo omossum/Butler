@@ -127,6 +127,7 @@ import com.cherry.butler.ui.components.hairlineFrame
 import com.cherry.butler.core.design.LocalChatStyle
 import com.cherry.butler.core.design.Motion
 import com.cherry.butler.core.design.ChatStyle
+import com.cherry.butler.core.design.bubbleSkin
 import com.cherry.butler.core.data.PersonaOption
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.cherry.butler.ui.components.rememberFlingListState
@@ -1040,6 +1041,15 @@ private fun Transcript(
         }
     }
     host?.decor?.invoke(this, listState)
+    val away by remember(listState) {
+        androidx.compose.runtime.derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 600 }
+    }
+    val jump = androidx.compose.runtime.rememberCoroutineScope()
+    JumpToBottomButton(
+        visible = away,
+        onClick = { jump.launch { listState.scrollToItem(0) } },
+        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 12.dp + under.calculateBottomPadding()),
+    )
     }
 }
 
@@ -1234,6 +1244,7 @@ private fun BotTurn(
     ) {
         val janitor = LocalChatStyle.current == ChatStyle.Janitor
         val bubbles = LocalChatStyle.current == ChatStyle.Bubbles
+        val skin = com.cherry.butler.core.design.LocalBubbleSkin.current
         if (!janitor) {
             // A steady height: the tools appearing when a reply finishes must not shift the page.
             // A floor rather than a fixed height, so a large text size isn't cut off.
@@ -1277,7 +1288,15 @@ private fun BotTurn(
                             alpha = 1f - abs(slide.value).coerceIn(0f, 1f)
                         },
                     )
-                    .then(if (bubbles) Modifier.fillMaxWidth().card(shape = BotBubble).padding(horizontal = 16.dp, vertical = 12.dp) else Modifier),
+                    .then(
+                        when {
+                            !bubbles -> Modifier
+                            skin == com.cherry.butler.core.design.BubbleSkin.Classic -> Modifier.fillMaxWidth().card(shape = BotBubble).padding(horizontal = 16.dp, vertical = 12.dp)
+                            else -> Modifier.fillMaxWidth()
+                                .bubbleSkin(skin, mine = false, fill = MaterialTheme.colorScheme.surfaceContainer, edge = ButlerTheme.colors.rule)
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                        },
+                    ),
             ) {
             AnimatedContent(
                 targetState = shown.localId,
@@ -1548,6 +1567,7 @@ private fun UserTurn(
     val text = remember(message.text, personaName, personaPronouns, characterName) { message.text.fillNames(user = personaName, char = characterName, markUser = true, pronouns = personaPronouns) }
     val style = LocalChatStyle.current
     val bubbles = style == ChatStyle.Bubbles
+    val skin = com.cherry.butler.core.design.LocalBubbleSkin.current
     val janitor = style == ChatStyle.Janitor
     Column(
         modifier = Modifier
@@ -1574,6 +1594,13 @@ private fun UserTurn(
                     // The story box by default, filled bubbles or bare Janitor lines when chosen.
                     if (janitor) {
                         Modifier
+                    } else if (bubbles && skin != com.cherry.butler.core.design.BubbleSkin.Classic) {
+                        Modifier.bubbleSkin(
+                            skin,
+                            mine = true,
+                            fill = if (job?.state == SendJobState.FAILED) ButlerTheme.colors.surfaceElevated.copy(alpha = 0.6f) else ButlerTheme.colors.surfaceHigh,
+                            edge = ButlerTheme.colors.rule,
+                        )
                     } else if (bubbles) {
                         Modifier.card(
                             shape = com.cherry.butler.core.design.liftedShape(topStart = 18.dp, topEnd = 6.dp, bottomStart = 18.dp, bottomEnd = 18.dp),
