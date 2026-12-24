@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.cherry.butler.ui.components.glassOrFill
 
 /** Search inside one chat. Works on the message texts in list order and returns list positions. */
 object ChatSearch {
@@ -45,8 +46,7 @@ fun JumpToBottomButton(visible: Boolean, onClick: () -> Unit, modifier: Modifier
         Box(
             modifier = Modifier
                 .size(44.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .glassOrFill(CircleShape, fill = MaterialTheme.colorScheme.surfaceContainerHigh)
                 .clickable(onClickLabel = "Jump to the latest message", onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
